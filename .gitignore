@@ -1,0 +1,25 @@
+# Environment variables & Secrets
+.env
+*.env
+secrets.properties
+
+# Java & Maven (Spring Boot)
+target/
+*.jar
+*.war
+*.class
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Node & React (Frontend)
+node_modules/
+dist/
+build/
+.vite/
+
+# IDE & OS Files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
