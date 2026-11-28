@@ -1,0 +1,39 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: identity-service
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:services/identity-service/.env[.properties]
+  mongodb:
+    uri: ${MONGODB_URI}
+  data:
+    mongodb:
+      auto-index-creation: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-expiration-ms: 1800000
+    refresh-expiration-ms: 604800000
+  mail:
+    from: ${MAIL_USERNAME}
+
+eureka:
+  client:
+    enabled: false
