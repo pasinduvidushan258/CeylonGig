@@ -1,47 +1,43 @@
 package com.example.identity_service.controller;
 
-import com.example.identity_service.dto.UserProfileResponse;
-import com.example.identity_service.model.User;
-import com.example.identity_service.repository.UserRepository;
+import com.example.identity_service.dto.*;
+import com.example.identity_service.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.util.Set;
-import java.util.stream.Collectors;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @GetMapping("/me")
     public ResponseEntity<UserProfileResponse> getCurrentUser(Authentication authentication) {
-        String userId = authentication.getName();
+        return ResponseEntity.ok(userService.getCurrentUser(authentication.getName()));
+    }
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    @PutMapping("/me")
+    public ResponseEntity<UserProfileResponse> updateProfile(
+            Authentication authentication,
+            @Valid @RequestBody UpdateProfileRequest request
+    ) {
+        return ResponseEntity.ok(userService.updateProfile(authentication.getName(), request));
+    }
 
-        Set<String> roleNames = user.getRoles().stream()
-                .map(Enum::name)
-                .collect(Collectors.toSet());
+    @PutMapping("/change-password")
+    public ResponseEntity<MessageResponse> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        return ResponseEntity.ok(userService.changePassword(authentication.getName(), request));
+    }
 
-        UserProfileResponse response = new UserProfileResponse(
-                user.getId(),
-                user.getFullName(),
-                user.getEmail(),
-                roleNames,
-                user.isEmailVerified(),
-                user.getCreatedAt()
-        );
-
-        return ResponseEntity.ok(response);
+    @PostMapping("/become-seller")
+    public ResponseEntity<AuthResponse> becomeSeller(Authentication authentication) {
+        return ResponseEntity.ok(userService.becomeSeller(authentication.getName()));
     }
 }
