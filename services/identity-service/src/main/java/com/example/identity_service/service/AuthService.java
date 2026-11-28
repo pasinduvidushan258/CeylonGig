@@ -151,4 +151,79 @@ public class AuthService {
                 roleNames
         );
     }
+
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        RefreshToken storedToken = refreshTokenRepository.findByToken(request.refreshToken().trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
+
+        if (storedToken.getExpiresAt().isBefore(Instant.now())) {
+            refreshTokenRepository.deleteByToken(storedToken.getToken());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token has expired. Please log in again");
+        }
+
+        User user = userRepository.findById(storedToken.getUserId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+
+        if (!user.isActive()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account is disabled");
+        }
+
+        // Token Rotation: delete old refresh token and issue a new one
+        refreshTokenRepository.deleteByToken(storedToken.getToken());
+
+        String newAccessToken = jwtService.generateAccessToken(user);
+        String newRefreshTokenValue = UUID.randomUUID().toString();
+
+        RefreshToken newRefreshToken = RefreshToken.builder()
+                .token(newRefreshTokenValue)
+                .userId(user.getId())
+                .expiresAt(Instant.now().plusMillis(refreshExpirationMs))
+                .build();
+
+        refreshTokenRepository.save(newRefreshToken);
+
+        Set<String> roleNames = user.getRoles().stream()
+                .map(Enum::name)
+                .collect(Collectors.toSet());
+
+        return new AuthResponse(
+                newAccessToken,
+                newRefreshTokenValue,
+                user.getId(),
+                user.getEmail(),
+                user.getFullName(),
+                roleNames
+        );
+    }
+
+    public MessageResponse logout(RefreshTokenRequest request) {
+        refreshTokenRepository.deleteByToken(request.refreshToken().trim());
+        return new MessageResponse("Logged out successfully");
+    }
+
+    public MessageResponse resendOtp(ResendOtpRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already verified");
+        }
+
+        String otpCode = String.format("%06d", secureRandom.nextInt(1_000_000));
+        otpRepository.deleteByEmail(normalizedEmail);
+
+        OtpVerification otp = OtpVerification.builder()
+                .email(normalizedEmail)
+                .otpCode(otpCode)
+                .attempts(0)
+                .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                .build();
+
+        otpRepository.save(otp);
+        emailService.sendOtpEmail(normalizedEmail, otpCode);
+
+        return new MessageResponse("A new OTP has been sent to your email.");
+    }
 }
