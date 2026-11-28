@@ -1,0 +1,43 @@
+package com.example.identity_service.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class EmailService {
+
+    private final JavaMailSender mailSender;
+
+    @Value("${app.mail.from}")
+    private String fromEmail;
+
+    @Async
+    public void sendOtpEmail(String toEmail, String otpCode) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(toEmail);
+            message.setSubject("Workzivo - Your Email Verification OTP");
+            message.setText("""
+                    Hello,
+
+                    Your Workzivo verification OTP code is: %s
+
+                    This code will expire in 10 minutes.
+                    If you did not request this, please ignore this email.
+                    """.formatted(otpCode));
+
+            mailSender.send(message);
+            log.info("OTP email sent successfully to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send OTP email to {}: {}", toEmail, e.getMessage());
+        }
+    }
+}
