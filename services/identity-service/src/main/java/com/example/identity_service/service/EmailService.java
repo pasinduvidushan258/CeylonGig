@@ -40,4 +40,28 @@ public class EmailService {
             log.error("Failed to send OTP email to {}: {}", toEmail, e.getMessage());
         }
     }
+
+    @Async
+    public void sendPasswordResetOtpEmail(String toEmail, String otpCode) {
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(toEmail);
+            message.setSubject("Workzivo - Password Reset OTP");
+            message.setText("""
+                    Hello,
+
+                    We received a request to reset your Workzivo password.
+                    Your password reset OTP code is: %s
+
+                    This code will expire in 10 minutes.
+                    If you did not request a password reset, please ignore this email.
+                    """.formatted(otpCode));
+
+            mailSender.send(message);
+            log.info("Password reset OTP email sent successfully to {}", toEmail);
+        } catch (Exception e) {
+            log.error("Failed to send password reset OTP email to {}: {}", toEmail, e.getMessage());
+        }
+    }
 }

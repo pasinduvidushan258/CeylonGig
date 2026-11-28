@@ -226,4 +226,59 @@ public class AuthService {
 
         return new MessageResponse("A new OTP has been sent to your email.");
     }
+
+    public MessageResponse forgotPassword(ForgotPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
+            String otpCode = String.format("%06d", secureRandom.nextInt(1_000_000));
+            otpRepository.deleteByEmail(normalizedEmail);
+
+            OtpVerification otp = OtpVerification.builder()
+                    .email(normalizedEmail)
+                    .otpCode(otpCode)
+                    .attempts(0)
+                    .expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                    .build();
+
+            otpRepository.save(otp);
+            emailService.sendPasswordResetOtpEmail(normalizedEmail, otpCode);
+        });
+
+        return new MessageResponse("If an account exists with this email, a password reset OTP has been sent.");
+    }
+
+    public MessageResponse resetPassword(ResetPasswordRequest request) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+
+        OtpVerification otp = otpRepository.findTopByEmailOrderByExpiresAtDesc(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP not found or expired"));
+
+        if (otp.getExpiresAt().isBefore(Instant.now())) {
+            otpRepository.deleteByEmail(normalizedEmail);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "OTP has expired");
+        }
+
+        if (otp.getAttempts() >= 5) {
+            otpRepository.deleteByEmail(normalizedEmail);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many invalid attempts. Request a new OTP");
+        }
+
+        if (!otp.getOtpCode().equals(request.otpCode().trim())) {
+            otp.setAttempts(otp.getAttempts() + 1);
+            otpRepository.save(otp);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid OTP code");
+        }
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+
+        otpRepository.deleteByEmail(normalizedEmail);
+        refreshTokenRepository.deleteByUserId(user.getId());
+
+        return new MessageResponse("Password reset successfully. Please log in with your new password.");
+    }
 }
