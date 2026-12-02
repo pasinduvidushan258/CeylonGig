@@ -1,8 +1,7 @@
 package com.example.gig_service.controller;
 
-import com.example.gig_service.exception.CategoryNotFoundException;
 import com.example.gig_service.model.Category;
-import com.example.gig_service.repository.CategoryRepository;
+import com.example.gig_service.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,24 +14,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CategoryController {
 
-    private final CategoryRepository categoryRepository;
+    private final CategoryService categoryService;
 
     @GetMapping
     public List<Category> getAllCategories() {
-        return categoryRepository.findAll();
+        return categoryService.getAllCategories();
     }
 
     @GetMapping("/{categoryId}")
     public ResponseEntity<Category> getCategory(@PathVariable String categoryId) {
-        return categoryRepository.findById(categoryId)
-                .map(ResponseEntity::ok)
-                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
+        return ResponseEntity.ok(categoryService.getCategoryById(categoryId));
     }
 
     @PostMapping
     public ResponseEntity<Category> createCategory(@RequestBody Category category) {
-        category.setId(null);
-        return ResponseEntity.status(HttpStatus.CREATED).body(categoryRepository.save(category));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(categoryService.createCategory(category));
     }
 
     @PutMapping("/{categoryId}")
@@ -40,22 +37,12 @@ public class CategoryController {
             @PathVariable String categoryId,
             @RequestBody Category category
     ) {
-        return categoryRepository.findById(categoryId)
-                .map(existing -> {
-                    existing.setName(category.getName());
-                    existing.setSlug(category.getSlug());
-                    existing.setDescription(category.getDescription());
-                    return ResponseEntity.ok(categoryRepository.save(existing));
-                })
-                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
+        return ResponseEntity.ok(categoryService.updateCategory(categoryId, category));
     }
 
     @DeleteMapping("/{categoryId}")
     public ResponseEntity<Void> deleteCategory(@PathVariable String categoryId) {
-        if (!categoryRepository.existsById(categoryId)) {
-            return ResponseEntity.notFound().build();
-        }
-        categoryRepository.deleteById(categoryId);
+        categoryService.deleteCategory(categoryId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -5,5 +5,7 @@ public enum GigStatus {
     PUBLISHED,
     ACTIVE,
     PAUSED,
+    ARCHIVED,
+    @Deprecated
     ARCHIEVED
 }

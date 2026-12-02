@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +35,7 @@ public class GigServiceImpl implements GigService {
         Gig gig = new Gig();
         gig.setSellerId(sellerId);
         gig.setTitle(request.getTitle());
-        gig.setSlug(createSlug(request.getTitle()));
+        gig.setSlug(createUniqueSlug(request.getTitle()));
         gig.setDescription(request.getDescription());
         gig.setCategoryId(request.getCategoryId());
         gig.setSubcategoryId(request.getSubcategoryId());
@@ -61,13 +62,41 @@ public class GigServiceImpl implements GigService {
     }
 
     @Override
+    public GigResponse getGigBySlug(String slug) {
+        return gigRepository.findBySlug(slug)
+                .map(this::toResponse)
+                .orElseThrow(() -> new GigNotFoundException("Gig not found with slug: " + slug));
+    }
+
+    @Override
+    public List<GigResponse> getGigsByCategoryId(String categoryId) {
+        return gigRepository.findByCategoryId(categoryId).stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    public List<GigResponse> getGigsBySubcategoryId(String subcategoryId) {
+        return gigRepository.findBySubcategoryId(subcategoryId).stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    public List<GigResponse> getGigsByStatus(GigStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Gig status is required");
+        }
+        return gigRepository.findByStatus(status.name()).stream().map(this::toResponse).toList();
+    }
+
+    @Override
     public GigResponse updateGig(String gigId, String sellerId, UpdateGigRequest request) {
         Gig gig = findGig(gigId);
         checkOwner(gig, sellerId);
 
         if (request.getTitle() != null) {
             gig.setTitle(request.getTitle());
-            gig.setSlug(createSlug(request.getTitle()));
+            String slug = createSlug(request.getTitle());
+            if (!slug.equals(gig.getSlug()) && !gigRepository.existsBySlug(slug)) {
+                gig.setSlug(slug);
+            }
         }
         if (request.getDescription() != null) gig.setDescription(request.getDescription());
         if (request.getCategoryId() != null) gig.setCategoryId(request.getCategoryId());
@@ -101,7 +130,10 @@ public class GigServiceImpl implements GigService {
     }
 
     private void checkOwner(Gig gig, String sellerId) {
-        if (sellerId != null && !sellerId.isBlank() && !gig.getSellerId().equals(sellerId)) {
+        if (sellerId == null || sellerId.isBlank()) {
+            throw new UnauthorizedAccessException("Authentication is required");
+        }
+        if (!sellerId.equals(gig.getSellerId())) {
             throw new UnauthorizedAccessException("You cannot modify this gig");
         }
     }
@@ -110,6 +142,19 @@ public class GigServiceImpl implements GigService {
         return title.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("^-|-$", "");
+    }
+
+    private String createUniqueSlug(String title) {
+        String baseSlug = createSlug(title);
+        if (baseSlug.isBlank()) {
+            baseSlug = "gig";
+        }
+        String slug = baseSlug;
+        int suffix = 1;
+        while (gigRepository.existsBySlug(slug)) {
+            slug = baseSlug + "-" + suffix++;
+        }
+        return slug;
     }
 
     private GigResponse toResponse(Gig gig) {

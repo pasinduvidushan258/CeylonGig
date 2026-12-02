@@ -26,7 +26,7 @@ public class GigController {
             Authentication authentication,
             @Valid @RequestBody CreateGigRequest request
     ) {
-        String sellerId = authentication == null ? request.getSellerId() : authentication.getName();
+        String sellerId = authentication == null ? null : authentication.getName();
         return ResponseEntity.status(HttpStatus.CREATED).body(gigService.createGig(sellerId, request));
     }
 
@@ -43,6 +43,26 @@ public class GigController {
     @GetMapping("/seller/{sellerId}")
     public ResponseEntity<List<GigResponse>> getSellerGigs(@PathVariable String sellerId) {
         return ResponseEntity.ok(gigService.getGigsBySellerId(sellerId));
+    }
+
+    @GetMapping("/category/{categoryId}")
+    public ResponseEntity<List<GigResponse>> getCategoryGigs(@PathVariable String categoryId) {
+        return ResponseEntity.ok(gigService.getGigsByCategoryId(categoryId));
+    }
+
+    @GetMapping("/subcategory/{subcategoryId}")
+    public ResponseEntity<List<GigResponse>> getSubcategoryGigs(@PathVariable String subcategoryId) {
+        return ResponseEntity.ok(gigService.getGigsBySubcategoryId(subcategoryId));
+    }
+
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<GigResponse>> getGigsByStatus(@PathVariable GigStatus status) {
+        return ResponseEntity.ok(gigService.getGigsByStatus(status));
+    }
+
+    @GetMapping("/slug/{slug}")
+    public ResponseEntity<GigResponse> getGigBySlug(@PathVariable String slug) {
+        return ResponseEntity.ok(gigService.getGigBySlug(slug));
     }
 
     @PutMapping("/{gigId}")
