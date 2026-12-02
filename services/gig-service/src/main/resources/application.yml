@@ -1,0 +1,9 @@
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:services/gig-service/.env[.properties]
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}

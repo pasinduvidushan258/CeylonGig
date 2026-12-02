@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+##add the env file to the gitignore file
+.env
