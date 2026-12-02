@@ -1,5 +1,6 @@
 package com.example.gig_service.controller;
 
+import com.example.gig_service.exception.CategoryNotFoundException;
 import com.example.gig_service.model.Category;
 import com.example.gig_service.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +26,7 @@ public class CategoryController {
     public ResponseEntity<Category> getCategory(@PathVariable String categoryId) {
         return categoryRepository.findById(categoryId)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
     }
 
     @PostMapping
@@ -46,7 +47,7 @@ public class CategoryController {
                     existing.setDescription(category.getDescription());
                     return ResponseEntity.ok(categoryRepository.save(existing));
                 })
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
     }
 
     @DeleteMapping("/{categoryId}")
