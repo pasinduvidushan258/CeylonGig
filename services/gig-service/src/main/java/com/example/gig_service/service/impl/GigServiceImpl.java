@@ -3,10 +3,12 @@ package com.example.gig_service.service.impl;
 import com.example.gig_service.dto.request.CreateGigRequest;
 import com.example.gig_service.dto.request.UpdateGigRequest;
 import com.example.gig_service.dto.response.GigResponse;
+import com.example.gig_service.dto.response.PackageTierDto;
 import com.example.gig_service.exception.GigNotFoundException;
 import com.example.gig_service.exception.UnauthorizedAccessException;
 import com.example.gig_service.model.Gig;
 import com.example.gig_service.model.GigStatus;
+import com.example.gig_service.model.PackageTier;
 import com.example.gig_service.repository.GigRepository;
 import com.example.gig_service.service.GigService;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +39,7 @@ public class GigServiceImpl implements GigService {
         gig.setCategoryId(request.getCategoryId());
         gig.setSubcategoryId(request.getSubcategoryId());
         gig.setTags(request.getTags());
-        gig.setPackages(request.getPackages());
+        gig.setPackages(toPackageModels(request.getPackages()));
         gig.setStatus(GigStatus.DRAFT.name());
 
         return toResponse(gigRepository.save(gig));
@@ -70,7 +73,7 @@ public class GigServiceImpl implements GigService {
         if (request.getCategoryId() != null) gig.setCategoryId(request.getCategoryId());
         if (request.getSubcategoryId() != null) gig.setSubcategoryId(request.getSubcategoryId());
         if (request.getTags() != null) gig.setTags(request.getTags());
-        if (request.getPackages() != null) gig.setPackages(request.getPackages());
+        if (request.getPackages() != null) gig.setPackages(toPackageModels(request.getPackages()));
         gig.setUpdatedAt(Instant.now());
 
         return toResponse(gigRepository.save(gig));
@@ -120,11 +123,28 @@ public class GigServiceImpl implements GigService {
         response.setSubcategoryId(gig.getSubcategoryId());
         response.setTags(gig.getTags());
         response.setStatus(gig.getStatus());
-        response.setPackages(gig.getPackages());
+        response.setPackages(gig.getPackages() == null
+                ? null
+                : gig.getPackages().entrySet().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                Map.Entry::getKey,
+                                entry -> PackageTierDto.fromModel(entry.getValue())
+                        )));
         response.setMetrics(gig.getMetrics());
         response.setRankingScore(gig.getRankingScore());
         response.setCreatedAt(gig.getCreatedAt());
         response.setUpdatedAt(gig.getUpdatedAt());
         return response;
+    }
+
+    private Map<String, PackageTier> toPackageModels(Map<String, PackageTierDto> packages) {
+        if (packages == null) {
+            return null;
+        }
+        return packages.entrySet().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> entry.getValue() == null ? null : entry.getValue().toModel()
+                ));
     }
 }

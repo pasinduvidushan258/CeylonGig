@@ -1,7 +1,6 @@
 package com.example.gig_service.dto.response;
 
 import com.example.gig_service.model.GigMetrics;
-import com.example.gig_service.model.PackageTier;
 import com.example.gig_service.model.RankingScore;
 
 import java.time.Instant;
@@ -18,7 +17,7 @@ public class GigResponse {
     private String subcategoryId;
     private List<String> tags;
     private String status;
-    private Map<String, PackageTier> packages;
+    private Map<String, PackageTierDto> packages;
     private GigMetrics metrics;
     private RankingScore rankingScore;
     private Instant createdAt;
@@ -42,8 +41,8 @@ public class GigResponse {
     public void setTags(List<String> tags) { this.tags = tags; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
-    public Map<String, PackageTier> getPackages() { return packages; }
-    public void setPackages(Map<String, PackageTier> packages) { this.packages = packages; }
+    public Map<String, PackageTierDto> getPackages() { return packages; }
+    public void setPackages(Map<String, PackageTierDto> packages) { this.packages = packages; }
     public GigMetrics getMetrics() { return metrics; }
     public void setMetrics(GigMetrics metrics) { this.metrics = metrics; }
     public RankingScore getRankingScore() { return rankingScore; }
