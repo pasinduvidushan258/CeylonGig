@@ -7,7 +7,7 @@ spring:
   application:
     name: order-service
   config:
-    import: optional:file:.env[.properties]
+    import: optional:file:./.env[.properties]
   data:
     mongodb:
       uri: ${MONGODB_URI}
