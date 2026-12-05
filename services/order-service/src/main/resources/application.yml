@@ -8,7 +8,10 @@ spring:
 
   mongodb:
     uri: ${MONGODB_URI}
-    auto-index-creation: true
+
+  data:
+    mongodb:
+      auto-index-creation: true
 
 springdoc:
   swagger-ui:
