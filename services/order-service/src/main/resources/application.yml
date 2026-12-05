@@ -1,17 +1,14 @@
 
-
 server:
   port: ${SERVER_PORT:8083}
 
 spring:
   application:
     name: order-service
-  config:
-    import: optional:file:./.env[.properties]
-  data:
-    mongodb:
-      uri: ${MONGODB_URI}
-      auto-index-creation: true
+
+  mongodb:
+    uri: ${MONGODB_URI}
+    auto-index-creation: true
 
 springdoc:
   swagger-ui:
