@@ -13,10 +13,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -29,6 +31,7 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final CloudinaryService cloudinaryService;
 
     @Value("${app.jwt.refresh-expiration-ms}")
     private long refreshExpirationMs;
@@ -41,8 +44,44 @@ public class UserService {
     public UserProfileResponse updateProfile(String userId, UpdateProfileRequest request) {
         User user = findUserById(userId);
         user.setFullName(request.fullName().trim());
+
+        if (request.bio() != null) {
+            user.setBio(request.bio().trim());
+        }
+        if (request.location() != null) {
+            user.setLocation(request.location().trim());
+        }
+        if (request.skills() != null) {
+            user.setSkills(request.skills().stream().map(String::trim).toList());
+        }
+        if (request.languages() != null) {
+            user.setLanguages(request.languages().stream().map(String::trim).toList());
+        }
+
         User updatedUser = userRepository.save(user);
         return mapToProfileResponse(updatedUser);
+    }
+
+    public UserProfileResponse updateAvatar(String userId, MultipartFile file) {
+        User user = findUserById(userId);
+        String avatarUrl = cloudinaryService.uploadAvatar(userId, file);
+        user.setAvatarUrl(avatarUrl);
+        return mapToProfileResponse(userRepository.save(user));
+    }
+
+    public PublicUserResponse getPublicProfile(String userId) {
+        User user = findUserById(userId);
+        if (!user.isActive()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
+        }
+        return mapToPublicResponse(user);
+    }
+
+    public List<PublicUserResponse> getUsersBatch(List<String> userIds) {
+        return userRepository.findAllById(userIds).stream()
+                .filter(User::isActive)
+                .map(this::mapToPublicResponse)
+                .toList();
     }
 
     public MessageResponse changePassword(String userId, ChangePasswordRequest request) {
@@ -53,13 +92,13 @@ public class UserService {
         }
 
         if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be different from the current password");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "New password must be different from the current password");
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 
-        // පරණ සියලුම Sessions අවලංගු කිරීම
         refreshTokenRepository.deleteByUserId(user.getId());
 
         return new MessageResponse("Password changed successfully. Please log in again with your new password.");
@@ -101,8 +140,7 @@ public class UserService {
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
-                roleNames
-        );
+                roleNames);
     }
 
     private User findUserById(String userId) {
@@ -119,8 +157,30 @@ public class UserService {
                 user.getId(),
                 user.getFullName(),
                 user.getEmail(),
+                user.getAvatarUrl(),
+                user.getBio(),
+                user.getLocation(),
+                user.getSkills(),
+                user.getLanguages(),
                 roleNames,
                 user.isEmailVerified(),
+                user.getCreatedAt());
+    }
+
+    private PublicUserResponse mapToPublicResponse(User user) {
+        Set<String> roleNames = user.getRoles().stream()
+                .map(Enum::name)
+                .collect(Collectors.toSet());
+
+        return new PublicUserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getAvatarUrl(),
+                user.getBio(),
+                user.getLocation(),
+                user.getSkills(),
+                user.getLanguages(),
+                roleNames,
                 user.getCreatedAt()
         );
     }
