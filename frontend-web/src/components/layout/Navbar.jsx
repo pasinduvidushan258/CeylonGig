@@ -15,6 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import logo from '../../assets/logo.jpeg';
 
 const navItems = [
   { name: 'Home', path: '/', icon: Home },
@@ -55,12 +56,14 @@ export default function Navbar() {
       <nav className="mx-auto flex max-w-6xl items-center justify-between rounded-full border border-sky-100 bg-white/90 px-4 py-2.5 shadow-lg shadow-sky-100/50 backdrop-blur-md">
         {/* 1. Logo & Brand Name */}
         <Link to="/" className="flex items-center gap-2.5 pl-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-emerald-400 font-bold text-white shadow-sm">
-            CG
-          </div>
-          <span className="text-lg font-bold tracking-tight text-slate-800">
+        <img
+            src={logo}
+            alt="CeylonGig Logo"
+            className="h-9 w-9 rounded-full object-cover shadow-sm"
+        />
+        <span className="text-lg font-bold tracking-tight text-slate-800">
             Ceylon<span className="text-emerald-500">Gig</span>
-          </span>
+        </span>
         </Link>
 
         {/* 2. Center Navigation Pill */}
