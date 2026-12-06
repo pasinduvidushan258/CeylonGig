@@ -2,6 +2,7 @@ package com.example.identity_service.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ResetPasswordRequest(
@@ -10,9 +11,10 @@ public record ResetPasswordRequest(
         String email,
 
         @NotBlank(message = "OTP code is required")
+        @Pattern(regexp = "^\\d{6}$", message = "OTP code must be 6 digits")
         String otpCode,
 
         @NotBlank(message = "New password is required")
-        @Size(min = 6, message = "Password must be at least 6 characters")
+        @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
         String newPassword
 ) {}

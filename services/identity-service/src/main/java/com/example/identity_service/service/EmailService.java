@@ -24,11 +24,11 @@ public class EmailService {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
             message.setTo(toEmail);
-            message.setSubject("Workzivo - Your Email Verification OTP");
+            message.setSubject("CeylonGig - Your Email Verification OTP");
             message.setText("""
                     Hello,
 
-                    Your Workzivo verification OTP code is: %s
+                    Your CeylonGig verification OTP code is: %s
 
                     This code will expire in 10 minutes.
                     If you did not request this, please ignore this email.
@@ -47,11 +47,11 @@ public class EmailService {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
             message.setTo(toEmail);
-            message.setSubject("Workzivo - Password Reset OTP");
+            message.setSubject("CeylonGig - Password Reset OTP");
             message.setText("""
                     Hello,
 
-                    We received a request to reset your Workzivo password.
+                    We received a request to reset your CeylonGig password.
                     Your password reset OTP code is: %s
 
                     This code will expire in 10 minutes.

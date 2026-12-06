@@ -2,16 +2,23 @@ package com.example.identity_service.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Component
+@RequiredArgsConstructor
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    private final ObjectMapper objectMapper;
 
     @Override
     public void commence(
@@ -23,16 +30,13 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 
-        String json = """
-                {
-                  "timestamp": "%s",
-                  "status": 401,
-                  "error": "Unauthorized",
-                  "message": "Authentication is required to access this resource",
-                  "path": "%s"
-                }
-                """.formatted(Instant.now().toString(), request.getRequestURI());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", 401);
+        body.put("error", "Unauthorized");
+        body.put("message", "Authentication is required to access this resource");
+        body.put("path", request.getRequestURI());
 
-        response.getWriter().write(json);
+        objectMapper.writeValue(response.getWriter(), body);
     }
 }

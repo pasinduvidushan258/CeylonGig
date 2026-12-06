@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
         @NotBlank(message = "Full name is required")
+        @Size(min = 2, max = 100, message = "Full name must be between 2 and 100 characters")
         String fullName,
 
         @NotBlank(message = "Email is required")
@@ -14,7 +15,7 @@ public record RegisterRequest(
         String email,
 
         @NotBlank(message = "Password is required")
-        @Size(min = 6, message = "Password must be at least 6 characters")
+        @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
         String password,
 
         Role role 

@@ -7,6 +7,7 @@ import com.example.identity_service.model.User;
 import com.example.identity_service.repository.RefreshTokenRepository;
 import com.example.identity_service.repository.UserRepository;
 import com.example.identity_service.security.JwtService;
+import com.example.identity_service.security.TokenHashUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -76,12 +77,14 @@ public class UserService {
         user.setRoles(updatedRoles);
         userRepository.save(user);
 
-        // අලුත් SELLER role එක ඇතුළත් නව Tokens නිකුත් කිරීම
+        // Revoke stale refresh tokens so new sessions carry SELLER role cleanly
+        refreshTokenRepository.deleteByUserId(user.getId());
+
         String newAccessToken = jwtService.generateAccessToken(user);
-        String newRefreshTokenValue = UUID.randomUUID().toString();
+        String rawRefreshToken = UUID.randomUUID().toString();
 
         RefreshToken refreshToken = RefreshToken.builder()
-                .token(newRefreshTokenValue)
+                .token(TokenHashUtil.sha256(rawRefreshToken))
                 .userId(user.getId())
                 .expiresAt(Instant.now().plusMillis(refreshExpirationMs))
                 .build();
@@ -94,7 +97,7 @@ public class UserService {
 
         return new AuthResponse(
                 newAccessToken,
-                newRefreshTokenValue,
+                rawRefreshToken,
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),

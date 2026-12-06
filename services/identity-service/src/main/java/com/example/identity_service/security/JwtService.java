@@ -2,6 +2,7 @@ package com.example.identity_service.security;
 
 import com.example.identity_service.model.User;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class JwtService {
@@ -53,12 +55,19 @@ public class JwtService {
                 .getPayload();
     }
 
-    public boolean isTokenValid(String token) {
+    public Optional<Claims> extractValidClaims(String token) {
         try {
             Claims claims = extractAllClaims(token);
-            return claims.getExpiration().after(new Date());
-        } catch (Exception e) {
-            return false;
+            if (claims.getExpiration() != null && claims.getExpiration().after(new Date())) {
+                return Optional.of(claims);
+            }
+            return Optional.empty();
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
         }
+    }
+
+    public boolean isTokenValid(String token) {
+        return extractValidClaims(token).isPresent();
     }
 }
