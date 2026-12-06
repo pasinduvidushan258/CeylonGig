@@ -23,3 +23,6 @@ build/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local notes & planning docs
+file/
