@@ -15,6 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
@@ -37,25 +38,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
+        Optional<Claims> maybeClaims = jwtService.extractValidClaims(token);
 
-        if (jwtService.isTokenValid(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
-            Claims claims = jwtService.extractAllClaims(token);
+        if (maybeClaims.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
+            Claims claims = maybeClaims.get();
             String userId = claims.getSubject();
 
-            @SuppressWarnings("unchecked")
-            List<String> roles = claims.get("roles", List.class);
+            if (userId != null && !userId.isBlank()) {
+                @SuppressWarnings("unchecked")
+                List<String> roles = claims.get("roles", List.class);
 
-            List<SimpleGrantedAuthority> authorities = (roles == null)
-                    ? List.of()
-                    : roles.stream()
-                           .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
-                           .toList();
+                List<SimpleGrantedAuthority> authorities = (roles == null)
+                        ? List.of()
+                        : roles.stream()
+                               .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                               .toList();
 
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(userId, null, authorities);
-            authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                UsernamePasswordAuthenticationToken authToken =
+                        new UsernamePasswordAuthenticationToken(userId, null, authorities);
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-            SecurityContextHolder.getContext().setAuthentication(authToken);
+                SecurityContextHolder.getContext().setAuthentication(authToken);
+            }
         }
 
         filterChain.doFilter(request, response);
