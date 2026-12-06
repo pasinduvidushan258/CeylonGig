@@ -1,5 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
+import LoginPage from '../features/identity/pages/LoginPage';
+import RegisterPage from '../features/identity/pages/RegisterPage';
+import VerifyOtpPage from '../features/identity/pages/VerifyOtpPage';
 import PlaceholderPage from '../features/marketplace/pages/PlaceholderPage';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -34,17 +37,10 @@ export default function AppRoutes() {
           element={<PlaceholderPage title="Page 3" description="Coming soon." />}
         />
 
-        {/* Auth Routes */}
-        <Route
-          path="/login"
-          element={<PlaceholderPage title="Login Page" description="Login form coming next." />}
-        />
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage title="Register Page" description="Register form coming next." />
-          }
-        />
+        {/* Real Auth Pages */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-otp" element={<VerifyOtpPage />} />
 
         {/* Protected Routes */}
         <Route
