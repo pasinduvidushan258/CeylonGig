@@ -1,0 +1,57 @@
+import { Route, Routes } from 'react-router-dom';
+import MainLayout from '../components/layout/MainLayout';
+import LoginPage from '../features/identity/pages/LoginPage';
+import RegisterPage from '../features/identity/pages/RegisterPage';
+import VerifyOtpPage from '../features/identity/pages/VerifyOtpPage';
+import PlaceholderPage from '../features/marketplace/pages/PlaceholderPage';
+import ProtectedRoute from './ProtectedRoute';
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<MainLayout />}>
+        <Route
+          path="/"
+          element={
+            <PlaceholderPage
+              title="Welcome to CeylonGig"
+              description="Find top Sri Lankan freelance talent for your next project."
+            />
+          }
+        />
+        <Route
+          path="/categories"
+          element={
+            <PlaceholderPage
+              title="Categories"
+              description="Explore freelance services by category."
+            />
+          }
+        />
+        <Route
+          path="/page-2"
+          element={<PlaceholderPage title="Page 2" description="Coming soon." />}
+        />
+        <Route
+          path="/page-3"
+          element={<PlaceholderPage title="Page 3" description="Coming soon." />}
+        />
+
+        {/* Real Auth Pages */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-otp" element={<VerifyOtpPage />} />
+
+        {/* Protected Routes */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <PlaceholderPage title="My Profile" description="User profile settings." />
+            </ProtectedRoute>
+          }
+        />
+      </Route>
+    </Routes>
+  );
+}
