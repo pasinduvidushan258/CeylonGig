@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import AlertBanner from '../../../components/ui/AlertBanner';
+import { extractApiError } from '../../../utils/apiError';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -11,29 +13,33 @@ export default function LoginPage() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const successMessage = location.state?.message || '';
+  const redirectPath = location.state?.from?.pathname || '/';
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
     setError('');
+    setNeedsVerification(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    setNeedsVerification(false);
 
     try {
       await login(formData);
-      navigate('/');
+      navigate(redirectPath, { replace: true });
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Invalid email or password. Please try again.';
+      const msg = extractApiError(err, 'Invalid email or password. Please try again.');
       setError(msg);
+      if (err.response?.status === 403 && msg.toLowerCase().includes('verify')) {
+        setNeedsVerification(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -41,32 +47,36 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[75vh] items-center justify-center">
-      <div className="w-full max-w-md rounded-3xl border border-sky-100 bg-white p-8 shadow-xl shadow-sky-100/50">
+      <div className="glass-card w-full max-w-md p-8">
         <div className="mb-6 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-sky-600 ring-1 ring-sky-200/70">
+            <Sparkles className="h-6 w-6" />
+          </div>
           <h1 className="text-2xl font-bold text-slate-800">Welcome Back</h1>
           <p className="mt-1 text-sm text-slate-500">
             Sign in to your <span className="font-semibold text-emerald-600">CeylonGig</span> account
           </p>
         </div>
 
-        {successMessage && (
-          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {successMessage}
-          </div>
-        )}
+        <AlertBanner type="success" message={successMessage} className="mb-4" />
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-            {error}
-          </div>
-        )}
+        <AlertBanner type="error" message={error} className="mb-4">
+          {needsVerification && (
+            <button
+              type="button"
+              onClick={() => navigate('/verify-otp', { state: { email: formData.email } })}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+            >
+              Verify Email Now <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </AlertBanner>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Email */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="email"
                 name="email"
@@ -74,12 +84,11 @@ export default function LoginPage() {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                className="glass-input pl-10"
               />
             </div>
           </div>
 
-          {/* Password */}
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label className="text-sm font-medium text-slate-700">Password</label>
@@ -91,7 +100,7 @@ export default function LoginPage() {
               </Link>
             </div>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 name="password"
@@ -99,7 +108,7 @@ export default function LoginPage() {
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-10 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                className="glass-input pl-10 pr-10"
               />
               <button
                 type="button"
@@ -111,19 +120,15 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Login'}
+          <button type="submit" disabled={loading} className="glass-btn-primary w-full">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Don&apos;t have an account?{' '}
           <Link to="/register" className="font-semibold text-sky-600 hover:underline">
-            Register
+            Create one
           </Link>
         </p>
       </div>

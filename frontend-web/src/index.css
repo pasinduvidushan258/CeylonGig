@@ -1,1 +1,29 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased selection:bg-sky-200/70 selection:text-sky-900;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply rounded-3xl border border-white/80 bg-white/70 shadow-[0_8px_32px_rgba(14,165,233,0.10)] backdrop-blur-xl;
+  }
+
+  .glass-panel {
+    @apply rounded-2xl border border-sky-100/80 bg-white/55 backdrop-blur-md;
+  }
+
+  .glass-input {
+    @apply w-full rounded-xl border border-slate-200/80 bg-white/80 px-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 backdrop-blur-sm outline-none transition-all duration-200 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-500/15;
+  }
+
+  .glass-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-cyan-500 to-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/20 transition-all duration-200 hover:brightness-105 hover:shadow-emerald-500/25 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .glass-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white/75 px-4 py-2.5 text-sm font-medium text-slate-700 backdrop-blur-sm transition-all duration-200 hover:border-sky-300 hover:bg-white hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}

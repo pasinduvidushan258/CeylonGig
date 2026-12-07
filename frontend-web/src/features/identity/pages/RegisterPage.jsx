@@ -1,7 +1,28 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
+import { Briefcase, Eye, EyeOff, Loader2, Lock, Mail, ShoppingBag, User } from 'lucide-react';
 import { authApi } from '../services/authApi';
+import AlertBanner from '../../../components/ui/AlertBanner';
+import { extractApiError } from '../../../utils/apiError';
+
+const ROLE_OPTIONS = [
+  {
+    value: 'BUYER',
+    title: "I'm a Buyer",
+    subtitle: 'Hire skilled freelancers',
+    Icon: ShoppingBag,
+    activeClass: 'border-sky-400 bg-sky-50/80 ring-2 ring-sky-400/30',
+    iconClass: 'bg-sky-500/15 text-sky-600',
+  },
+  {
+    value: 'SELLER',
+    title: "I'm a Seller",
+    subtitle: 'Offer services & earn',
+    Icon: Briefcase,
+    activeClass: 'border-emerald-400 bg-emerald-50/80 ring-2 ring-emerald-400/30',
+    iconClass: 'bg-emerald-500/15 text-emerald-600',
+  },
+];
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -10,6 +31,7 @@ export default function RegisterPage() {
     fullName: '',
     email: '',
     password: '',
+    role: 'BUYER',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -27,14 +49,9 @@ export default function RegisterPage() {
 
     try {
       await authApi.register(formData);
-      // Register සාර්ථක වූ පසු Email එකත් එක්ක OTP පිටුවට යැවීම
-      navigate('/verify-otp', { state: { email: formData.email } });
+      navigate('/verify-otp', { state: { email: formData.email.trim().toLowerCase() } });
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Registration failed. Please check your details.';
-      setError(msg);
+      setError(extractApiError(err, 'Registration failed. Please check your details.'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +59,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-[75vh] items-center justify-center">
-      <div className="w-full max-w-md rounded-3xl border border-sky-100 bg-white p-8 shadow-xl shadow-sky-100/50">
+      <div className="glass-card w-full max-w-md p-8">
         <div className="mb-6 text-center">
           <h1 className="text-2xl font-bold text-slate-800">Create an Account</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -50,35 +67,56 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-            {error}
-          </div>
-        )}
+        <AlertBanner type="error" message={error} className="mb-4" />
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Full Name */}
+          {/* Buyer / Seller Glass Role Selector */}
+          <div className="grid grid-cols-2 gap-3">
+            {ROLE_OPTIONS.map(({ value, title, subtitle, Icon, activeClass, iconClass }) => {
+              const selected = formData.role === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, role: value }))}
+                  className={`rounded-2xl border p-3 text-left backdrop-blur-md transition-all ${
+                    selected
+                      ? activeClass
+                      : 'border-slate-200/80 bg-white/60 hover:border-sky-200 hover:bg-white/80'
+                  }`}
+                >
+                  <div className={`mb-2 inline-flex h-8 w-8 items-center justify-center rounded-xl ${iconClass}`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <p className="text-sm font-semibold text-slate-800">{title}</p>
+                  <p className="text-xs text-slate-500">{subtitle}</p>
+                </button>
+              );
+            })}
+          </div>
+
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Full Name</label>
             <div className="relative">
-              <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 name="fullName"
                 required
+                minLength={2}
+                maxLength={100}
                 value={formData.fullName}
                 onChange={handleChange}
                 placeholder="Pasindu Weerasingha"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                className="glass-input pl-10"
               />
             </div>
           </div>
 
-          {/* Email */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="email"
                 name="email"
@@ -86,25 +124,25 @@ export default function RegisterPage() {
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                className="glass-input pl-10"
               />
             </div>
           </div>
 
-          {/* Password */}
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 required
                 minLength={6}
+                maxLength={72}
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-10 text-sm text-slate-800 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                placeholder="6 to 72 characters"
+                className="glass-input pl-10 pr-10"
               />
               <button
                 type="button"
@@ -116,11 +154,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
-          >
+          <button type="submit" disabled={loading} className="glass-btn-primary w-full">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Register & Send OTP'}
           </button>
         </form>
@@ -128,7 +162,7 @@ export default function RegisterPage() {
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{' '}
           <Link to="/login" className="font-semibold text-sky-600 hover:underline">
-            Login
+            Sign in
           </Link>
         </p>
       </div>
