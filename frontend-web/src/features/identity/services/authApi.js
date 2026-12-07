@@ -14,6 +14,17 @@ export const authApi = {
   // User Management (Protected)
   getProfile: () => axiosClient.get('/users/me'),
   updateProfile: (data) => axiosClient.put('/users/me', data),
+  uploadAvatar: (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return axiosClient.post('/users/me/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
   changePassword: (data) => axiosClient.put('/users/change-password', data),
   becomeSeller: () => axiosClient.post('/users/become-seller'),
+
+  // Public Profiles (Public)
+  getPublicProfile: (userId) => axiosClient.get(`/users/${userId}`),
+  getUsersBatch: (userIds) => axiosClient.post('/users/batch', { userIds }),
 };
