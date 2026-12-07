@@ -5,6 +5,8 @@ import RegisterPage from '../features/identity/pages/RegisterPage';
 import VerifyOtpPage from '../features/identity/pages/VerifyOtpPage';
 import ForgotPasswordPage from '../features/identity/pages/ForgotPasswordPage';
 import ResetPasswordPage from '../features/identity/pages/ResetPasswordPage';
+import ProfilePage from '../features/identity/pages/ProfilePage';
+import PublicProfilePage from '../features/identity/pages/PublicProfilePage';
 import PlaceholderPage from '../features/marketplace/pages/PlaceholderPage';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -45,13 +47,22 @@ export default function AppRoutes() {
         <Route path="/verify-otp" element={<VerifyOtpPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/users/:userId" element={<PublicProfilePage />} />
 
         {/* Protected Routes */}
         <Route
           path="/profile"
           element={
             <ProtectedRoute>
-              <PlaceholderPage title="My Profile" description="User profile settings." />
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
             </ProtectedRoute>
           }
         />
