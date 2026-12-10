@@ -3,6 +3,11 @@ server:
   port: ${SERVER_PORT:8083}
 
 spring:
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./services/order-service/.env[.properties]
+
   application:
     name: order-service
 
@@ -16,3 +21,7 @@ spring:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+
+app:
+  gig-service:
+    base-url: ${GIG_SERVICE_URL:http://localhost:8082}
