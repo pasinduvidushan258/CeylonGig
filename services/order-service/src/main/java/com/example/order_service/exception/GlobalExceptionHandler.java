@@ -2,8 +2,11 @@
 package com.example.order_service.exception;
 
 import com.example.order_service.common.ApiResponse;
+
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -26,6 +29,7 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    // VALIDATION ERROR
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(
             MethodArgumentNotValidException ex) {
@@ -38,6 +42,7 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(message, "ORDER_400"));
     }
 
+    // MISSING HEADER ERROR
     @ExceptionHandler(MissingRequestHeaderException.class)
     public ResponseEntity<ApiResponse<Void>> handleMissingHeader(
             MissingRequestHeaderException ex) {
@@ -49,6 +54,7 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    // UNSUPPORTED HTTP METHOD
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex) {
@@ -60,6 +66,31 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    // OPTIMISTIC LOCKING CONFLICT
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiResponse<Void>> handleOptimisticLocking(
+            OptimisticLockingFailureException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(
+                        "Order was modified by another request, please retry",
+                        "ORDER_409"
+                ));
+    }
+
+    // MALFORMED JSON REQUEST
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMalformedJson(
+            HttpMessageNotReadableException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.error(
+                        "Malformed JSON request body",
+                        "ORDER_400"
+                ));
+    }
+
+    // GENERIC ERROR
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneric(Exception ex) {
 

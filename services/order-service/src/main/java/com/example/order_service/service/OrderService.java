@@ -3,11 +3,16 @@ package com.example.order_service.service;
 import com.example.order_service.client.GigClient;
 import com.example.order_service.client.GigDetails;
 import com.example.order_service.dto.CreateOrderRequest;
+import com.example.order_service.dto.ApproveRequest;
+import com.example.order_service.dto.DeliverRequest;
+import com.example.order_service.dto.RevisionBody;
 import com.example.order_service.exception.OrderException;
 import com.example.order_service.model.Order;
 import com.example.order_service.model.vo.GigSnapshot;
 import com.example.order_service.model.vo.Money;
 import com.example.order_service.model.vo.SelectedAddon;
+import com.example.order_service.model.vo.Deliverable;
+import com.example.order_service.model.vo.RevisionRequest;
 import com.example.order_service.repository.OrderRepository;
 import com.example.order_service.security.CurrentUser;
 
@@ -33,6 +38,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final GigClient gigClient;
 
+    // CREATE ORDER
     public Order createOrder(
             CurrentUser user,
             String idempotencyKey,
@@ -46,7 +52,6 @@ public class OrderService {
             );
         }
 
-        // 1. Idempotency check
         Optional<Order> existing =
                 orderRepository.findByBuyerIdAndIdempotencyKey(
                         user.userId(),
@@ -57,7 +62,6 @@ public class OrderService {
             return existing.get();
         }
 
-        // 2. Get Gig details from Gig Service
         GigDetails gig = gigClient.getGig(req.gigId());
 
         if (gig.sellerId().equals(user.userId())) {
@@ -68,7 +72,6 @@ public class OrderService {
             );
         }
 
-        // 3. Validate selected addons
         List<String> requested =
                 req.selectedAddonIds() == null
                         ? List.of()
@@ -108,7 +111,6 @@ public class OrderService {
             );
         }
 
-        // 4. Calculate price and delivery deadline
         BigDecimal extraCost = selected.stream()
                 .map(SelectedAddon::extraCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -152,4 +154,149 @@ public class OrderService {
             );
         }
     }
+
+    // SELLER DELIVERS ORDER
+    public Order deliver(
+            CurrentUser user,
+            String orderId,
+            DeliverRequest req) {
+
+        Order order = findOrder(orderId);
+
+        requireSellerOf(user, order);
+
+        order.submitDeliverable(
+                new Deliverable(
+                        req.originalFileUrl(),
+                        req.previewUrl(),
+                        req.message(),
+                        Instant.now()
+                )
+        );
+
+        return orderRepository.save(order);
+    }
+
+    // FIND ORDER
+    private Order findOrder(String orderId) {
+
+        return orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderException(
+                        HttpStatus.NOT_FOUND,
+                        "ORDER_404",
+                        "Order not found"
+                ));
+    }
+
+    // CHECK SELLER OWNERSHIP
+    private void requireSellerOf(CurrentUser user, Order order) {
+
+        if (!user.isSeller()
+                || !order.getSellerId().equals(user.userId())) {
+
+            throw new OrderException(
+                    HttpStatus.FORBIDDEN,
+                    "ORDER_403",
+                    "Only the seller of this order can do this"
+            );
+        }
+    }
+
+        // BUYER REQUESTS REVISION
+    public Order requestRevision(
+            CurrentUser user,
+            String orderId,
+            RevisionBody body) {
+
+        Order order = findOrder(orderId);
+
+        requireBuyerOf(user, order);
+
+        order.requestRevision(
+                new RevisionRequest(
+                        body.reason(),
+                        Instant.now()
+                )
+        );
+
+        return orderRepository.save(order);
+    }
+
+    // BUYER APPROVES ORDER
+    public Order approve(
+            CurrentUser user,
+            String orderId,
+            ApproveRequest req) {
+
+        Order order = findOrder(orderId);
+
+        requireBuyerOf(user, order);
+
+        order.approve(
+                req.starRating(),
+                req.comment(),
+                Instant.now()
+        );
+
+        return orderRepository.save(order);
+    }
+
+
+    // BUYER / SELLER / ADMIN CANCELS ORDER
+    public Order cancel(
+            CurrentUser user,
+            String orderId,
+            String reason) {
+
+        Order order = findOrder(orderId);
+
+        requireParticipant(user, order);
+
+        String by = user.isAdmin()
+                ? "ADMIN"
+                : order.getBuyerId().equals(user.userId())
+                        ? "BUYER"
+                        : "SELLER";
+
+        order.cancel(by, reason, Instant.now());
+
+        return orderRepository.save(order);
+    }
+
+
+    // CHECK BUYER OWNERSHIP
+    private void requireBuyerOf(CurrentUser user, Order order) {
+
+        if (!user.isBuyer()
+                || !order.getBuyerId().equals(user.userId())) {
+
+            throw new OrderException(
+                    HttpStatus.FORBIDDEN,
+                    "ORDER_403",
+                    "Only the buyer of this order can do this"
+            );
+        }
+    }
+
+
+    // CHECK ORDER PARTICIPANT
+    private void requireParticipant(CurrentUser user, Order order) {
+
+        boolean isParticipant =
+                order.getBuyerId().equals(user.userId())
+                || order.getSellerId().equals(user.userId());
+
+        if (!isParticipant && !user.isAdmin()) {
+
+            throw new OrderException(
+                    HttpStatus.FORBIDDEN,
+                    "ORDER_403",
+                    "You are not a participant of this order"
+            );
+        }
+    }
+
+
+
+
 }
