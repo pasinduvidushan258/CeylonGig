@@ -1,4 +1,4 @@
-﻿package com.example.order_service.service;
+package com.example.order_service.service;
 
 import com.example.order_service.client.GigClient;
 import com.example.order_service.client.GigDetails;
@@ -37,6 +37,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @Service
 @RequiredArgsConstructor
@@ -462,4 +467,40 @@ public class OrderService {
             );
         }
     }
+
+    // GET ORDER DETAILS
+public Order getOrder(CurrentUser user, String orderId) {
+
+    Order order = findOrder(orderId);
+
+    requireParticipant(user, order);
+
+    return order;
+}
+
+// GET MY ORDERS
+public Page<Order> myOrders(CurrentUser user, int page, int size) {
+
+    int safeSize = Math.min(Math.max(size, 1), 50);
+
+    Pageable pageable = PageRequest.of(
+            Math.max(page, 0),
+            safeSize,
+            Sort.by(Sort.Direction.DESC, "timeline.createdAt")
+    );
+
+    if (user.isBuyer()) {
+        return orderRepository.findByBuyerId(user.userId(), pageable);
+    }
+
+    if (user.isSeller()) {
+        return orderRepository.findBySellerId(user.userId(), pageable);
+    }
+
+    throw new OrderException(
+            HttpStatus.FORBIDDEN,
+            "ORDER_403",
+            "This endpoint is for buyers and sellers"
+    );
+}
 }
