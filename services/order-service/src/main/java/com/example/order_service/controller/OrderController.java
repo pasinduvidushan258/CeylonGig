@@ -2,6 +2,7 @@
 package com.example.order_service.controller;
 
 import com.example.order_service.common.ApiResponse;
+import com.example.order_service.common.PageResponse;
 import com.example.order_service.dto.CreateOrderRequest;
 import com.example.order_service.dto.OrderResponse;
 import com.example.order_service.dto.DeliverRequest;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -189,5 +191,41 @@ public class OrderController {
                         OrderResponse.from(order, user)
                 )
         );
+    }
+
+    // GET MY ORDERS
+    @GetMapping("/my")
+    public ResponseEntity<ApiResponse<PageResponse<OrderResponse>>> myOrders(
+            @RequestHeader("X-User-Id") String userId,
+            @RequestHeader("X-User-Role") String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        CurrentUser user = new CurrentUser(userId, role);
+
+        Page<OrderResponse> result = orderService.myOrders(user, page, size)
+                .map(o -> OrderResponse.from(o, user));
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Orders fetched successfully",
+                PageResponse.from(result)
+        ));
+    }
+
+    // GET ORDER BY ID
+    @GetMapping("/{orderId}")
+    public ResponseEntity<ApiResponse<OrderResponse>> getOrder(
+            @RequestHeader("X-User-Id") String userId,
+            @RequestHeader("X-User-Role") String role,
+            @PathVariable String orderId) {
+
+        CurrentUser user = new CurrentUser(userId, role);
+
+        Order order = orderService.getOrder(user, orderId);
+
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Order fetched successfully",
+                OrderResponse.from(order, user)
+        ));
     }
 }
