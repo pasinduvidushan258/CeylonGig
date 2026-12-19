@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
+import NotificationBell from '../../features/workspace/components/NotificationBell';
 import {
   Bell,
   ChevronDown,
@@ -122,14 +123,8 @@ export default function Navbar() {
               >
                 <MessageSquare className="h-4 w-4" />
               </Link>
-
-              <button
-                type="button"
-                title="Notifications"
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/70 text-slate-600 transition hover:border-sky-200 hover:bg-sky-50/80 hover:text-sky-600 sm:flex"
-              >
-                <Bell className="h-4 w-4" />
-              </button>
+              
+              <NotificationBell />
 
               {/* User Avatar + Mode Badge + Dropdown */}
               <div className="relative" ref={dropdownRef}>

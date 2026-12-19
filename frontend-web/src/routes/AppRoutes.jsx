@@ -9,6 +9,7 @@ import ProfilePage from '../features/identity/pages/ProfilePage';
 import PublicProfilePage from '../features/identity/pages/PublicProfilePage';
 import PlaceholderPage from '../features/marketplace/pages/PlaceholderPage';
 import ProtectedRoute from './ProtectedRoute';
+import MessagesPage from '../features/workspace/pages/MessagesPage';
 
 export default function AppRoutes() {
   return (
@@ -21,6 +22,22 @@ export default function AppRoutes() {
               title="Welcome to CeylonGig"
               description="Find top Sri Lankan freelance talent for your next project."
             />
+          }
+        />
+        <Route
+          path="/messages"
+          element={
+            <ProtectedRoute>
+              <MessagesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/messages/:conversationId"
+          element={
+            <ProtectedRoute>
+              <MessagesPage />
+            </ProtectedRoute>
           }
         />
         <Route
