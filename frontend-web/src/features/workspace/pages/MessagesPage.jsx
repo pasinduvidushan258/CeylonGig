@@ -1,31 +1,151 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
+import { MessageCircle, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import { chatApi } from '../services/chatApi';
 import { extractApiError } from '../../../utils/apiError';
 import AlertBanner from '../../../components/ui/AlertBanner';
 import ChatWindow from '../components/ChatWindow';
+import { authApi } from '../../identity/services/authApi';
+
+function NewChatPanel({ activeMode, onStartConversation }) {
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [recipientId, setRecipientId] = useState('');
+  const [gigId, setGigId] = useState('');
+  const [selectedSeller, setSelectedSeller] = useState(null);
+  const [sellerLookupLoading, setSellerLookupLoading] = useState(false);
+  const [sellerLookupAttempted, setSellerLookupAttempted] = useState(false);
+  const [sellerLookupError, setSellerLookupError] = useState('');
+
+  const handleLookupSeller = async () => {
+    const id = recipientId.trim();
+    if (activeMode !== 'BUYER' || !id || sellerLookupLoading) return;
+    setSellerLookupLoading(true);
+    setSellerLookupAttempted(true);
+    setSelectedSeller(null);
+    setSellerLookupError('');
+    try {
+      const response = await authApi.getPublicProfile(id);
+      const candidate = response.data;
+      if (!candidate?.roles?.includes('SELLER')) {
+        setSellerLookupError('No seller found for that user ID.');
+        return;
+      }
+      setSelectedSeller(candidate);
+    } catch (err) {
+      setSellerLookupError(extractApiError(err, 'Could not find a seller with that user ID.'));
+    } finally {
+      setSellerLookupLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (activeMode !== 'BUYER' || !selectedSeller) return;
+    const started = await onStartConversation(selectedSeller.id, gigId.trim() || undefined);
+    if (started) {
+      setNewChatOpen(false);
+      setRecipientId('');
+      setGigId('');
+      setSelectedSeller(null);
+      setSellerLookupAttempted(false);
+      setSellerLookupError('');
+    }
+  };
+
+  return (
+    <>
+      <div className="flex items-center justify-between border-b border-sky-100/80 bg-gradient-to-r from-sky-50/80 via-white/60 to-emerald-50/80 px-4 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500/15 to-emerald-500/15 text-sky-600">
+            <MessageCircle className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-800">Messages</h2>
+            <p className="text-[11px] text-slate-500">Your conversations</p>
+          </div>
+        </div>
+        {activeMode === 'BUYER' && (
+          <button
+            type="button"
+            onClick={() => setNewChatOpen((prev) => !prev)}
+            className="glass-btn-primary shrink-0 !px-3 !py-2 text-xs"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New Chat
+          </button>
+        )}
+      </div>
+
+      {activeMode === 'BUYER' && newChatOpen && (
+        <form onSubmit={handleSubmit} className="mx-3 mt-3 space-y-3 rounded-2xl border border-sky-100/80 bg-gradient-to-br from-sky-50/80 to-emerald-50/60 p-3 shadow-sm">
+          <div className="flex gap-2">
+            <input
+              value={recipientId}
+              onChange={(e) => {
+                setRecipientId(e.target.value);
+                setSelectedSeller(null);
+                setSellerLookupAttempted(false);
+                setSellerLookupError('');
+              }}
+              placeholder="Seller User ID"
+              required
+              className="glass-input !py-2.5 text-xs"
+            />
+            <button
+              type="button"
+              onClick={handleLookupSeller}
+              disabled={!recipientId.trim() || sellerLookupLoading}
+              className="glass-btn-secondary shrink-0 !px-3 !py-2.5 text-xs"
+            >
+              {sellerLookupLoading ? 'Checking...' : 'Find Seller'}
+            </button>
+          </div>
+          {selectedSeller && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+              Seller found: <span className="font-semibold">{selectedSeller.fullName}</span>
+            </p>
+          )}
+          {sellerLookupAttempted && !selectedSeller && !sellerLookupLoading && (
+            <p className="text-xs text-rose-600">
+              {sellerLookupError || 'No seller found for that user ID.'}
+            </p>
+          )}
+          <input
+            value={gigId}
+            onChange={(e) => setGigId(e.target.value)}
+            placeholder="Gig ID (optional)"
+            className="glass-input !py-2.5 text-xs"
+          />
+          <button
+            type="submit"
+            disabled={!selectedSeller || sellerLookupLoading}
+            className="glass-btn-primary w-full !py-2 text-xs"
+          >
+            Start Conversation
+          </button>
+        </form>
+      )}
+    </>
+  );
+}
 
 export default function MessagesPage() {
-  const { user } = useAuth();
+  const { user, activeMode } = useAuth();
   const { stompClient, wsConnected } = useNotifications();
   const { conversationId } = useParams();
   const navigate = useNavigate();
 
   const [conversations, setConversations] = useState([]);
   const [activeConv, setActiveConv] = useState(null);
+  const [chatVisible, setChatVisible] = useState(true);
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [error, setError] = useState('');
-
-  // Quick "New Chat" modal state (useful for testing & direct messaging)
-  const [newChatOpen, setNewChatOpen] = useState(false);
-  const [recipientId, setRecipientId] = useState('');
-  const [gigId, setGigId] = useState('');
+  const [hiddenConversationIds, setHiddenConversationIds] = useState(() => new Set());
 
   const loadConversations = useCallback(async () => {
     try {
@@ -113,12 +233,20 @@ export default function MessagesPage() {
 
   const handleSelectConversation = (conv) => {
     setActiveConv(conv);
+    setChatVisible(true);
     navigate(`/messages/${conv.id}`, { replace: true });
   };
 
-  const handleSendMessage = async (content) => {
+  const handleRemoveConversation = (conversationId) => {
+    if (!window.confirm('Remove this conversation from your list? Messages will not be deleted.')) {
+      return;
+    }
+    setHiddenConversationIds((previous) => new Set(previous).add(conversationId));
+  };
+
+  const handleSendMessage = async (content, attachments = []) => {
     if (!activeConv) return;
-    if (stompClient && wsConnected) {
+    if (stompClient && wsConnected && attachments.length === 0) {
       stompClient.publish({
         destination: '/app/chat.send',
         body: JSON.stringify({
@@ -130,11 +258,21 @@ export default function MessagesPage() {
     } else {
       const saved = await chatApi.sendMessage({
         conversationId: activeConv.id,
-        type: 'TEXT',
-        content,
+        type: content.trim() ? 'TEXT' : 'ATTACHMENT',
+        content: content.trim() || undefined,
+        attachments,
       });
-      setMessages((prev) => [...prev, saved]);
+      if (!wsConnected) {
+        setMessages((prev) => [...prev, saved]);
+      }
     }
+  };
+
+  const handleUploadAttachment = (file, onUploadProgress) => {
+    if (!activeConv) {
+      throw new Error('Select a conversation before uploading a file.');
+    }
+    return chatApi.uploadAttachment(activeConv.id, file, onUploadProgress);
   };
 
   const handleSendOffer = async (offerPayload) => {
@@ -154,27 +292,25 @@ export default function MessagesPage() {
     setMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
   };
 
-  const handleStartNewChat = async (e) => {
-    e.preventDefault();
-    if (!recipientId.trim()) return;
+  const handleStartNewChat = async (sellerId, gigId) => {
     setError('');
     try {
       const conv = await chatApi.startOrGetConversation({
-        recipientId: recipientId.trim(),
-        sellerId: recipientId.trim(),
-        gigId: gigId.trim() || undefined,
+        recipientId: sellerId,
+        sellerId,
+        gigId,
       });
-      setNewChatOpen(false);
-      setRecipientId('');
-      setGigId('');
       await loadConversations();
       handleSelectConversation(conv);
+      return true;
     } catch (err) {
       setError(extractApiError(err, 'Could not start conversation.'));
+      return false;
     }
   };
 
   const filteredConversations = conversations.filter((c) => {
+    if (hiddenConversationIds.has(c.id)) return false;
     const other = c.participantIds?.find((id) => id !== user?.id) || '';
     return (
       other.toLowerCase().includes(search.toLowerCase()) ||
@@ -186,43 +322,16 @@ export default function MessagesPage() {
     <div className="space-y-4">
       <AlertBanner type="error" message={error} />
 
-      <div className="glass-card grid h-[76vh] min-h-[540px] grid-cols-1 overflow-hidden md:grid-cols-12">
+      <div className="glass-card grid h-[76vh] min-h-[540px] grid-cols-1 md:-mx-6 md:grid-cols-12 md:gap-x-4">
         {/* Left Sidebar: Conversations */}
-        <aside className="flex flex-col border-b border-slate-200/70 md:col-span-4 md:border-b-0 md:border-r">
-          <div className="flex items-center justify-between border-b border-slate-200/70 px-4 py-3.5">
-            <h2 className="text-base font-bold text-slate-800">Messages</h2>
-            <button
-              type="button"
-              onClick={() => setNewChatOpen((prev) => !prev)}
-              className="glass-btn-secondary !px-3 !py-1.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New Chat
-            </button>
-          </div>
+        <aside className={`flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-sky-200/90 bg-white/65 shadow-[0_6px_20px_rgba(14,165,233,0.08)] ring-1 ring-white/70 backdrop-blur-md ${chatVisible ? 'md:col-span-4' : 'md:col-span-12'}`}>
+          <NewChatPanel
+            key={activeMode}
+            activeMode={activeMode}
+            onStartConversation={handleStartNewChat}
+          />
 
-          {newChatOpen && (
-            <form onSubmit={handleStartNewChat} className="space-y-2 border-b border-slate-200/70 bg-sky-50/50 p-3">
-              <input
-                value={recipientId}
-                onChange={(e) => setRecipientId(e.target.value)}
-                placeholder="Recipient User ID"
-                required
-                className="glass-input !py-2 text-xs"
-              />
-              <input
-                value={gigId}
-                onChange={(e) => setGigId(e.target.value)}
-                placeholder="Gig ID (optional)"
-                className="glass-input !py-2 text-xs"
-              />
-              <button type="submit" className="glass-btn-primary w-full !py-2 text-xs">
-                Start Conversation
-              </button>
-            </form>
-          )}
-
-          <div className="p-3">
+          <div className="border-b border-sky-100/70 px-3 py-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
@@ -230,52 +339,73 @@ export default function MessagesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search chats..."
-                className="glass-input !py-2 !pl-9 text-xs"
+                className="glass-input !border-sky-100/80 !bg-white/85 !py-2.5 !pl-9 text-xs"
               />
             </div>
           </div>
 
-          <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
+          <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
             {loadingConvs ? (
               <p className="py-8 text-center text-xs text-slate-400">Loading conversations...</p>
             ) : filteredConversations.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-400">No conversations found.</p>
+              <div className="mx-1 my-5 rounded-2xl border border-dashed border-sky-200/80 bg-white/45 px-3 py-6 text-center">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-sky-500/10 to-emerald-500/10 text-sky-600">
+                  <MessageCircle className="h-5 w-5" />
+                </div>
+                <p className="mt-3 text-xs font-semibold text-slate-700">No conversations found</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  Try another search or start a new chat.
+                </p>
+              </div>
             ) : (
-              filteredConversations.map((conv) => {
+              filteredConversations.map((conv, index) => {
                 const other = conv.participantIds?.find((id) => id !== user?.id) || 'User';
                 const unread = conv.unreadCounts?.[user?.id] || 0;
                 const isActive = activeConv?.id === conv.id;
 
                 return (
-                  <button
-                    key={conv.id}
-                    type="button"
-                    onClick={() => handleSelectConversation(conv)}
-                    className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${
-                      isActive
-                        ? 'bg-gradient-to-r from-sky-500/15 to-emerald-500/15 ring-1 ring-sky-200/80'
-                        : 'hover:bg-white/70'
-                    }`}
-                  >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-emerald-400 text-xs font-bold text-white">
-                      {other.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-slate-800">
-                          User #{other.slice(-6)}
-                        </p>
-                        {unread > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">
-                            {unread}
-                          </span>
-                        )}
+                  <div key={conv.id} className="group relative">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectConversation(conv)}
+                      className={`flex w-full items-center gap-3 rounded-2xl py-2.5 pl-3 pr-12 text-left transition ${
+                        isActive
+                          ? 'bg-gradient-to-r from-sky-500/15 via-cyan-500/10 to-emerald-500/15 shadow-sm ring-1 ring-sky-200/80'
+                          : 'hover:bg-white/75 hover:shadow-sm'
+                      }`}
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-500 to-emerald-400 text-xs font-bold text-white shadow-sm ring-2 ring-white/80">
+                        {other.slice(0, 2).toUpperCase()}
                       </div>
-                      <p className="truncate text-xs text-slate-500">
-                        {conv.lastMessagePreview || 'No messages yet'}
-                      </p>
-                    </div>
-                  </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            User #{other.slice(-6)}
+                          </p>
+                          {unread > 0 && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 px-1.5 text-[10px] font-bold text-white shadow-sm">
+                              {unread}
+                            </span>
+                          )}
+                        </div>
+                        <p className="truncate text-xs text-slate-500">
+                          {conv.lastMessagePreview || 'No messages yet'}
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveConversation(conv.id)}
+                      aria-label={`Remove conversation with User #${other.slice(-6)}`}
+                      title="Remove conversation"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 opacity-100 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    {index < filteredConversations.length - 1 && (
+                      <div className="mt-1 h-px bg-gradient-to-r from-transparent via-sky-100 to-transparent" aria-hidden="true" />
+                    )}
+                  </div>
                 );
               })
             )}
@@ -283,19 +413,23 @@ export default function MessagesPage() {
         </aside>
 
         {/* Right Panel: Active Chat */}
-        <section className="h-full overflow-hidden md:col-span-8">
-          <ChatWindow
-            conversation={activeConv}
-            messages={messages}
-            currentUserId={user?.id}
-            wsConnected={wsConnected}
-            loadingMessages={loadingMsgs}
-            onSendMessage={handleSendMessage}
-            onSendOffer={handleSendOffer}
-            onAcceptOffer={handleAcceptOffer}
-            onDeclineOffer={handleDeclineOffer}
-          />
-        </section>
+        {chatVisible && (
+          <section className="h-full min-h-0 md:col-span-8">
+            <ChatWindow
+              conversation={activeConv}
+              messages={messages}
+              currentUserId={user?.id}
+              wsConnected={wsConnected}
+              loadingMessages={loadingMsgs}
+              onSendMessage={handleSendMessage}
+              onUploadAttachment={handleUploadAttachment}
+              onSendOffer={handleSendOffer}
+              onAcceptOffer={handleAcceptOffer}
+              onDeclineOffer={handleDeclineOffer}
+              onExitConversation={() => setChatVisible(false)}
+            />
+          </section>
+        )}
       </div>
     </div>
   );
