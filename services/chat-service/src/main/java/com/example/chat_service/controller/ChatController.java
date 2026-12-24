@@ -4,18 +4,26 @@ import com.example.chat_service.dto.request.SendCustomOfferRequest;
 import com.example.chat_service.dto.request.SendMessageRequest;
 import com.example.chat_service.dto.request.StartConversationRequest;
 import com.example.chat_service.dto.response.ApiResponse;
+import com.example.chat_service.dto.response.ChatAttachmentDownload;
 import com.example.chat_service.dto.response.ChatMessageResponse;
 import com.example.chat_service.dto.response.ConversationResponse;
+import com.example.chat_service.model.AttachmentUrl;
 import com.example.chat_service.service.ChatService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -64,6 +72,37 @@ public class ChatController {
         ChatMessageResponse msg = chatService.sendMessage(authentication.getName(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Message sent", msg));
+    }
+
+    @PostMapping(value = "/conversations/{conversationId}/attachments",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<AttachmentUrl>> uploadAttachment(
+            Authentication authentication,
+            @PathVariable String conversationId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        AttachmentUrl attachment = chatService.uploadAttachment(
+                authentication.getName(), conversationId, file);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Attachment uploaded", attachment));
+    }
+
+    @GetMapping("/attachments/{attachmentId}/download")
+    public ResponseEntity<byte[]> downloadAttachment(
+            Authentication authentication,
+            @PathVariable String attachmentId
+    ) {
+        ChatAttachmentDownload attachment = chatService.downloadAttachment(
+                authentication.getName(), attachmentId);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(attachment.mimeType()))
+                .contentLength(attachment.content().length)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(attachment.fileName(), StandardCharsets.UTF_8)
+                        .build()
+                        .toString())
+                .body(attachment.content());
     }
 
     @PatchMapping("/conversations/{conversationId}/read")

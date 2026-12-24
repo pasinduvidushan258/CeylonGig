@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AttachmentUrl {
+    private String id;
     private String url;
     private String fileName;
     private String mimeType;
