@@ -30,6 +30,18 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage(), "CHAT_403"));
     }
 
+    @ExceptionHandler(IdentityServiceUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIdentityServiceUnavailable(IdentityServiceUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error(ex.getMessage(), "CHAT_503"));
+    }
+
+    @ExceptionHandler(AttachmentStorageException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAttachmentStorageUnavailable(AttachmentStorageException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.error(ex.getMessage(), "CHAT_ATTACHMENT_STORAGE_UNAVAILABLE"));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         String errors = ex.getBindingResult().getFieldErrors().stream()

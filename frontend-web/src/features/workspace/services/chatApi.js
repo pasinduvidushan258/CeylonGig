@@ -23,6 +23,28 @@ export const chatApi = {
     return res.data.data;
   },
 
+  uploadAttachment: async (conversationId, file, onUploadProgress) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await axiosClient.post(
+      `/chats/conversations/${conversationId}/attachments`,
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress,
+      }
+    );
+    return res.data.data;
+  },
+
+  downloadAttachment: async (attachmentId, signal) => {
+    const res = await axiosClient.get(`/chats/attachments/${attachmentId}/download`, {
+      responseType: 'blob',
+      signal,
+    });
+    return res.data;
+  },
+
   markConversationRead: async (conversationId) => {
     const res = await axiosClient.patch(`/chats/conversations/${conversationId}/read`);
     return res.data;
