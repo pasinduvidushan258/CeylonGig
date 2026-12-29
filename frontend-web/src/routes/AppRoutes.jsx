@@ -8,17 +8,54 @@ import ResetPasswordPage from '../features/identity/pages/ResetPasswordPage';
 import ProfilePage from '../features/identity/pages/ProfilePage';
 import PublicProfilePage from '../features/identity/pages/PublicProfilePage';
 import PlaceholderPage from '../features/marketplace/pages/PlaceholderPage';
+import NotFoundPage from '../components/ui/NotFoundPage';
+import GuestRoute from './GuestRoute';
 import ProtectedRoute from './ProtectedRoute';
 import MessagesPage from '../features/workspace/pages/MessagesPage';
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/verify-otp" element={<VerifyOtpPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route
+        path="/login"
+        element={
+          <GuestRoute>
+            <LoginPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <GuestRoute>
+            <RegisterPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/verify-otp"
+        element={
+          <GuestRoute>
+            <VerifyOtpPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <GuestRoute>
+            <ForgotPasswordPage />
+          </GuestRoute>
+        }
+      />
+      <Route
+        path="/reset-password"
+        element={
+          <GuestRoute>
+            <ResetPasswordPage />
+          </GuestRoute>
+        }
+      />
 
       <Route element={<MainLayout />}>
         <Route
@@ -84,6 +121,8 @@ export default function AppRoutes() {
           }
         />
       </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
