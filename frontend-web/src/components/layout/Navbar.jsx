@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import NotificationBell from '../../features/workspace/components/NotificationBell';
 import {
-  Bell,
   ChevronDown,
   Grid,
   Home,
