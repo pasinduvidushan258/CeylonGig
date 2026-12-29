@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, Loader2, Mail } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import AuthSplitLayout from '../../../components/layout/AuthSplitLayout';
 import AlertBanner from '../../../components/ui/AlertBanner';
+import PasswordInput from '../../../components/ui/PasswordInput';
 import { extractApiError } from '../../../utils/apiError';
 
 export default function LoginPage() {
@@ -11,7 +13,6 @@ export default function LoginPage() {
   const location = useLocation();
 
   const [formData, setFormData] = useState({ email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [needsVerification, setNeedsVerification] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,92 +47,90 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[75vh] items-center justify-center">
-      <div className="glass-card w-full max-w-md p-8">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-sky-600 ring-1 ring-sky-200/70">
-            <Sparkles className="h-6 w-6" />
+    <AuthSplitLayout
+      showAuthTabs
+      activeTab="login"
+      title="Welcome Back"
+      subtitle="Sign in to manage your gigs, orders & messages."
+      heroEyebrow="Sri Lanka's Modern Freelance Hub"
+      heroTitle="Hire top talent or turn your skills into income."
+      heroSubtitle="Connect directly with verified designers, developers, and creators across Sri Lanka with real-time chat & secure payments."
+    >
+      <AlertBanner type="success" message={successMessage} className="mb-4" />
+
+      <AlertBanner type="error" message={error} className="mb-4">
+        {needsVerification && (
+          <button
+            type="button"
+            onClick={() => navigate('/verify-otp', { state: { email: formData.email } })}
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+          >
+            Verify Email Now <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </AlertBanner>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Email
+          </label>
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              id="login-email"
+              type="email"
+              name="email"
+              required
+              autoComplete="username"
+              spellCheck={false}
+              autoCapitalize="none"
+              enterKeyHint="next"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="name@example.com"
+              className="glass-input pl-10"
+            />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Welcome Back</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Sign in to your <span className="font-semibold text-emerald-600">CeylonGig</span> account
-          </p>
         </div>
 
-        <AlertBanner type="success" message={successMessage} className="mb-4" />
-
-        <AlertBanner type="error" message={error} className="mb-4">
-          {needsVerification && (
-            <button
-              type="button"
-              onClick={() => navigate('/verify-otp', { state: { email: formData.email } })}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline"
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="login-password" className="text-sm font-medium text-slate-700">
+              Password
+            </label>
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-sky-600 hover:underline"
             >
-              Verify Email Now <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </AlertBanner>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="email"
-                name="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="you@example.com"
-                className="glass-input pl-10"
-              />
-            </div>
+              Forgot password?
+            </Link>
           </div>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            required
+            autoComplete="current-password"
+            enterKeyHint="done"
+            value={formData.password}
+            onChange={handleChange}
+          />
+        </div>
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700">Password</label>
-              <Link
-                to="/forgot-password"
-                className="text-xs font-medium text-sky-600 hover:underline"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                name="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                className="glass-input pl-10 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
+        <button type="submit" disabled={loading} className="glass-btn-primary mt-2 w-full">
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Sign In'}
+        </button>
+      </form>
 
-          <button type="submit" disabled={loading} className="glass-btn-primary w-full">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-sky-600 hover:underline">
-            Create one
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-6 text-center text-sm text-slate-500">
+        Don&apos;t have an account?{' '}
+        <Link to="/register" className="font-semibold text-sky-600 hover:underline">
+          Create one
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }

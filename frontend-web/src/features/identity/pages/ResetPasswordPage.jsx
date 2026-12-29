@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Loader2, Mail, ShieldCheck } from 'lucide-react';
 import { authApi } from '../services/authApi';
+import AuthSplitLayout from '../../../components/layout/AuthSplitLayout';
 import AlertBanner from '../../../components/ui/AlertBanner';
+import PasswordInput from '../../../components/ui/PasswordInput';
 import { extractApiError } from '../../../utils/apiError';
 
 export default function ResetPasswordPage() {
@@ -13,8 +15,6 @@ export default function ResetPasswordPage() {
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState(location.state?.info || '');
   const [loading, setLoading] = useState(false);
@@ -80,145 +80,164 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-[75vh] items-center justify-center">
-      <div className="glass-card w-full max-w-md p-8">
-        {/* 2-Step Glass Indicator */}
-        <div className="mb-6 flex items-center justify-center gap-2 text-xs font-semibold">
-          <span className="rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-emerald-700">
-            1. Request OTP
-          </span>
-          <span className="h-px w-6 bg-emerald-300" />
-          <span className="rounded-full border border-sky-200 bg-sky-50/90 px-3 py-1 text-sky-700">
-            2. Reset Password
-          </span>
-        </div>
-
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-emerald-600 ring-1 ring-emerald-200/70">
-            <ShieldCheck className="h-6 w-6" />
+    <AuthSplitLayout
+      heroEyebrow="CeylonGig Security"
+      heroTitle="Choose a strong new password."
+      heroSubtitle="Updating your password rotates active refresh tokens so older sessions stay locked out."
+      heroBadges={[
+        { text: 'Refresh Token Rotation', dotClass: 'bg-emerald-300', position: 'top-left' },
+        { text: 'BCrypt Salted Hash', dotClass: 'bg-sky-200', position: 'bottom-right' },
+        { text: 'Instant Re-Login Ready', dotClass: 'bg-emerald-200', position: 'footer' },
+      ]}
+      headerBadge={
+        <div className="flex items-center justify-between gap-3">
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-emerald-600 ring-1 ring-emerald-200/70">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Reset Your Password</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Enter the 6-digit OTP and choose a new password.
-          </p>
-        </div>
-
-        <AlertBanner type="info" message={info} className="mb-4" />
-        <AlertBanner type="error" message={error} className="mb-4" />
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError('');
-                }}
-                placeholder="you@example.com"
-                className="glass-input pl-10"
-              />
-            </div>
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            <span className="rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-emerald-700">
+              1. Request OTP
+            </span>
+            <span className="h-px w-4 bg-emerald-300" aria-hidden="true" />
+            <span className="rounded-full border border-sky-200 bg-sky-50/90 px-3 py-1 text-sky-700">
+              2. Reset
+            </span>
           </div>
+        </div>
+      }
+      title="Reset Your Password"
+      subtitle="Enter the 6-digit OTP and choose a new password."
+    >
+      <AlertBanner type="info" message={info} className="mb-3" />
+      <AlertBanner type="error" message={error} className="mb-3" />
 
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700">6-Digit OTP</label>
-              <button
-                type="button"
-                disabled={resending || cooldown > 0}
-                onClick={handleResend}
-                className="text-xs font-semibold text-sky-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {resending ? 'Sending...' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
-              </button>
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div>
+          <label htmlFor="reset-email" className="mb-1 block text-xs font-medium text-slate-700">
+            Email
+          </label>
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
             <input
-              type="text"
-              inputMode="numeric"
+              id="reset-email"
+              name="email"
+              type="email"
               required
-              minLength={6}
-              maxLength={6}
-              value={otpCode}
+              autoComplete="username"
+              spellCheck={false}
+              autoCapitalize="none"
+              enterKeyHint="next"
+              value={email}
               onChange={(e) => {
-                setOtpCode(e.target.value.replace(/\D/g, ''));
+                setEmail(e.target.value);
                 setError('');
               }}
-              placeholder="123456"
-              className="glass-input py-2.5 text-center text-lg font-bold tracking-[0.45em]"
+              placeholder="name@example.com"
+              className="glass-input min-h-10 py-2 pl-10"
             />
           </div>
+        </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">New Password</label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                maxLength={72}
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  setError('');
-                }}
-                placeholder="6 to 72 characters"
-                className="glass-input pl-10 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <label htmlFor="reset-otp" className="text-xs font-medium text-slate-700">
+              6-Digit OTP
+            </label>
+            <button
+              type="button"
+              disabled={resending || cooldown > 0}
+              onClick={handleResend}
+              className="text-xs font-semibold text-sky-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {resending ? 'Sending...' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+            </button>
           </div>
+          <input
+            id="reset-otp"
+            name="otpCode"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            enterKeyHint="next"
+            pattern="\d{6}"
+            required
+            minLength={6}
+            maxLength={6}
+            value={otpCode}
+            onChange={(e) => {
+              setOtpCode(e.target.value.replace(/\D/g, ''));
+              setError('');
+            }}
+            placeholder="123456"
+            className="glass-input min-h-10 py-2 text-center text-base font-bold tracking-[0.45em]"
+          />
+        </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Confirm Password</label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type={showConfirm ? 'text' : 'password'}
-                required
-                minLength={6}
-                maxLength={72}
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setError('');
-                }}
-                placeholder="Re-enter new password"
-                className="glass-input pl-10 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
+        <div>
+          <label htmlFor="reset-new-password" className="mb-1 block text-xs font-medium text-slate-700">
+            New Password
+          </label>
+          <PasswordInput
+            id="reset-new-password"
+            name="newPassword"
+            required
+            minLength={6}
+            maxLength={72}
+            autoComplete="new-password"
+            enterKeyHint="next"
+            placeholder="6 to 72 characters"
+            className="min-h-10 py-2"
+            value={newPassword}
+            onChange={(e) => {
+              setNewPassword(e.target.value);
+              setError('');
+            }}
+          />
+        </div>
 
-          <button type="submit" disabled={loading || otpCode.length !== 6} className="glass-btn-primary w-full">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Reset Password'}
-          </button>
-        </form>
+        <div>
+          <label htmlFor="reset-confirm-password" className="mb-1 block text-xs font-medium text-slate-700">
+            Confirm Password
+          </label>
+          <PasswordInput
+            id="reset-confirm-password"
+            name="confirmPassword"
+            required
+            minLength={6}
+            maxLength={72}
+            autoComplete="new-password"
+            enterKeyHint="done"
+            placeholder="Re-enter new password"
+            className="min-h-10 py-2"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              setError('');
+            }}
+          />
+        </div>
 
-        <p className="mt-6 text-center text-sm text-slate-500">
-          <Link to="/login" className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-sky-600">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Login
-          </Link>
-        </p>
-      </div>
-    </div>
+        <button
+          type="submit"
+          disabled={loading || otpCode.length !== 6}
+          className="glass-btn-primary mt-1 min-h-11 w-full"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Reset Password'}
+        </button>
+      </form>
+
+      <p className="mt-4 text-center text-xs text-slate-500">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-sky-600"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to Login
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }

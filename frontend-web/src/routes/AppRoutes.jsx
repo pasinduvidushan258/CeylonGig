@@ -14,6 +14,12 @@ import MessagesPage from '../features/workspace/pages/MessagesPage';
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify-otp" element={<VerifyOtpPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+
       <Route element={<MainLayout />}>
         <Route
           path="/"
@@ -58,12 +64,6 @@ export default function AppRoutes() {
           element={<PlaceholderPage title="Page 3" description="Coming soon." />}
         />
 
-        {/* Real Auth Pages */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/verify-otp" element={<VerifyOtpPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/users/:userId" element={<PublicProfilePage />} />
 
         {/* Protected Routes */}

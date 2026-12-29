@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { authApi } from '../services/authApi';
+import AuthSplitLayout from '../../../components/layout/AuthSplitLayout';
 import AlertBanner from '../../../components/ui/AlertBanner';
 import { extractApiError } from '../../../utils/apiError';
 
@@ -64,80 +65,107 @@ export default function VerifyOtpPage() {
   };
 
   return (
-    <div className="flex min-h-[75vh] items-center justify-center">
-      <div className="glass-card w-full max-w-md p-8">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-emerald-600 ring-1 ring-emerald-200/70">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-800">Verify Your Email</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Enter the 6-digit OTP sent to{' '}
-            <span className="font-medium text-slate-700">{email || 'your email'}</span>
-          </p>
+    <AuthSplitLayout
+      heroEyebrow="CeylonGig Identity Shield"
+      heroTitle="Verify once and unlock your full workspace."
+      heroSubtitle="Every new CeylonGig account is verified via a time-limited 6-digit email OTP before access is granted."
+      heroBadges={[
+        { text: '6-Digit Email OTP', dotClass: 'bg-emerald-300', position: 'top-left' },
+        { text: '10-Min Expiry Guard', dotClass: 'bg-sky-200', position: 'bottom-right' },
+        { text: 'Instant Account Activation', dotClass: 'bg-emerald-200', position: 'footer' },
+      ]}
+      headerBadge={
+        <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/15 to-emerald-500/15 text-emerald-600 ring-1 ring-emerald-200/70">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
         </div>
+      }
+      title="Verify Your Email"
+      subtitle={
+        <>
+          Enter the 6-digit OTP sent to{' '}
+          <span className="font-medium text-slate-700">{email || 'your email'}</span>
+        </>
+      }
+    >
+      <AlertBanner type="success" message={info} className="mb-4" />
+      <AlertBanner type="error" message={error} className="mb-4" />
 
-        <AlertBanner type="success" message={info} className="mb-4" />
-        <AlertBanner type="error" message={error} className="mb-4" />
-
-        <form onSubmit={handleVerify} className="space-y-4">
-          {!location.state?.email && (
-            <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="glass-input"
-              />
-            </div>
-          )}
-
+      <form onSubmit={handleVerify} className="space-y-4">
+        {!location.state?.email && (
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">OTP Code</label>
+            <label htmlFor="verify-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+              Email
+            </label>
             <input
-              type="text"
-              inputMode="numeric"
+              id="verify-email"
+              type="email"
+              name="email"
               required
-              minLength={6}
-              maxLength={6}
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="123456"
-              className="glass-input py-3 text-center text-xl font-bold tracking-[0.5em]"
+              autoComplete="username"
+              spellCheck={false}
+              autoCapitalize="none"
+              enterKeyHint="next"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="glass-input"
             />
           </div>
+        )}
 
-          <button type="submit" disabled={loading || otpCode.length !== 6} className="glass-btn-primary w-full">
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify Email'}
-          </button>
-        </form>
-
-        <div className="mt-5 text-center text-sm text-slate-500">
-          Didn&apos;t receive the code?{' '}
-          <button
-            type="button"
-            disabled={resending || cooldown > 0}
-            onClick={handleResend}
-            className="font-semibold text-sky-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {resending
-              ? 'Sending...'
-              : cooldown > 0
-                ? `Resend in ${cooldown}s`
-                : 'Resend OTP'}
-          </button>
+        <div>
+          <label htmlFor="verify-otp-code" className="mb-1.5 block text-sm font-medium text-slate-700">
+            OTP Code
+          </label>
+          <input
+            id="verify-otp-code"
+            name="otpCode"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            enterKeyHint="done"
+            pattern="\d{6}"
+            required
+            minLength={6}
+            maxLength={6}
+            value={otpCode}
+            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+            placeholder="123456"
+            className="glass-input py-3 text-center text-xl font-bold tracking-[0.5em]"
+          />
         </div>
 
-        <p className="mt-3 text-center text-xs text-slate-400">
-          Wrong email?{' '}
-          <Link to="/register" className="font-medium text-slate-600 hover:underline">
-            Register again
-          </Link>
-        </p>
+        <button
+          type="submit"
+          disabled={loading || otpCode.length !== 6}
+          className="glass-btn-primary w-full"
+        >
+          {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : 'Verify Email'}
+        </button>
+      </form>
+
+      <div className="mt-5 text-center text-sm text-slate-500">
+        Didn&apos;t receive the code?{' '}
+        <button
+          type="button"
+          disabled={resending || cooldown > 0}
+          onClick={handleResend}
+          className="font-semibold text-sky-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {resending
+            ? 'Sending...'
+            : cooldown > 0
+              ? `Resend in ${cooldown}s`
+              : 'Resend OTP'}
+        </button>
       </div>
-    </div>
+
+      <p className="mt-3 text-center text-xs text-slate-400">
+        Wrong email?{' '}
+        <Link to="/register" className="font-medium text-slate-600 hover:underline">
+          Register again
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }
