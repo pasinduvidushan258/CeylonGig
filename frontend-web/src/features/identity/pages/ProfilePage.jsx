@@ -6,10 +6,7 @@ import {
   Camera,
   CheckCircle2,
   ExternalLink,
-  Eye,
-  EyeOff,
   Loader2,
-  Lock,
   MapPin,
   Shield,
   Sparkles,
@@ -18,6 +15,7 @@ import {
 import { useAuth } from '../../../context/AuthContext';
 import { authApi } from '../services/authApi';
 import AlertBanner from '../../../components/ui/AlertBanner';
+import PasswordInput from '../../../components/ui/PasswordInput';
 import TagChipInput from '../../../components/ui/TagChipInput';
 import { extractApiError } from '../../../utils/apiError';
 
@@ -71,12 +69,17 @@ function ProfileDetailsTab({ user, refreshUser }) {
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Full Name</label>
+            <label htmlFor="profile-full-name" className="mb-1.5 block text-sm font-medium text-slate-700">
+              Full Name
+            </label>
             <input
+              id="profile-full-name"
+              name="fullName"
               type="text"
               required
               minLength={2}
               maxLength={100}
+              autoComplete="name"
               value={formData.fullName}
               onChange={(e) => {
                 setFormData((prev) => ({ ...prev, fullName: e.target.value }));
@@ -89,12 +92,17 @@ function ProfileDetailsTab({ user, refreshUser }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">Location</label>
+            <label htmlFor="profile-location" className="mb-1.5 block text-sm font-medium text-slate-700">
+              Location
+            </label>
             <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
               <input
+                id="profile-location"
+                name="location"
                 type="text"
                 maxLength={100}
+                autoComplete="address-level2"
                 value={formData.location}
                 onChange={(e) => {
                   setFormData((prev) => ({ ...prev, location: e.target.value }));
@@ -110,10 +118,14 @@ function ProfileDetailsTab({ user, refreshUser }) {
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-sm font-medium text-slate-700">Bio</label>
+            <label htmlFor="profile-bio" className="text-sm font-medium text-slate-700">
+              Bio
+            </label>
             <span className="text-xs text-slate-400">{formData.bio.length} / 500</span>
           </div>
           <textarea
+            id="profile-bio"
+            name="bio"
             rows={4}
             maxLength={500}
             value={formData.bio}
@@ -169,9 +181,6 @@ function SecurityTab({ clearSession, navigate }) {
     newPassword: '',
     confirmPassword: '',
   });
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -217,82 +226,64 @@ function SecurityTab({ clearSession, navigate }) {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Current Password</label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type={showCurrent ? 'text' : 'password'}
-              required
-              value={formData.currentPassword}
-              onChange={(e) => {
-                setFormData((prev) => ({ ...prev, currentPassword: e.target.value }));
-                setError('');
-              }}
-              placeholder="Enter current password"
-              className="glass-input pl-10 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowCurrent((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <label htmlFor="security-current-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Current Password
+          </label>
+          <PasswordInput
+            id="security-current-password"
+            name="currentPassword"
+            required
+            autoComplete="current-password"
+            enterKeyHint="next"
+            placeholder="Enter current password"
+            value={formData.currentPassword}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, currentPassword: e.target.value }));
+              setError('');
+            }}
+          />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">New Password</label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type={showNew ? 'text' : 'password'}
-              required
-              minLength={6}
-              maxLength={72}
-              value={formData.newPassword}
-              onChange={(e) => {
-                setFormData((prev) => ({ ...prev, newPassword: e.target.value }));
-                setError('');
-              }}
-              placeholder="6 to 72 characters"
-              className="glass-input pl-10 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowNew((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <label htmlFor="security-new-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+            New Password
+          </label>
+          <PasswordInput
+            id="security-new-password"
+            name="newPassword"
+            required
+            minLength={6}
+            maxLength={72}
+            autoComplete="new-password"
+            enterKeyHint="next"
+            placeholder="6 to 72 characters"
+            value={formData.newPassword}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, newPassword: e.target.value }));
+              setError('');
+            }}
+          />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Confirm New Password</label>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type={showConfirm ? 'text' : 'password'}
-              required
-              minLength={6}
-              maxLength={72}
-              value={formData.confirmPassword}
-              onChange={(e) => {
-                setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
-                setError('');
-              }}
-              placeholder="Re-enter new password"
-              className="glass-input pl-10 pr-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm((prev) => !prev)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
+          <label htmlFor="security-confirm-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+            Confirm New Password
+          </label>
+          <PasswordInput
+            id="security-confirm-password"
+            name="confirmPassword"
+            required
+            minLength={6}
+            maxLength={72}
+            autoComplete="new-password"
+            enterKeyHint="done"
+            placeholder="Re-enter new password"
+            value={formData.confirmPassword}
+            onChange={(e) => {
+              setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
+              setError('');
+            }}
+          />
         </div>
 
         <AlertBanner

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Briefcase,
@@ -8,16 +8,26 @@ import {
   Loader2,
   MapPin,
   MessageSquare,
+  Pencil,
   Sparkles,
   UserX,
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
+import { chatApi } from '../../workspace/services/chatApi';
+import { useAuth } from '../../../context/AuthContext';
+import AlertBanner from '../../../components/ui/AlertBanner';
 import { extractApiError } from '../../../utils/apiError';
 
 function PublicProfileContent({ userId }) {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [startingChat, setStartingChat] = useState(false);
+  const [chatError, setChatError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -78,9 +88,33 @@ function PublicProfileContent({ userId }) {
     ? new Date(profile.memberSince).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : 'Member';
   const isSeller = profile.roles?.includes('SELLER');
+  const isOwnProfile = Boolean(user?.id && user.id === profile.id);
+
+  const handleContact = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
+    setStartingChat(true);
+    setChatError('');
+    try {
+      const conv = await chatApi.startOrGetConversation({
+        recipientId: profile.id,
+        sellerId: isSeller ? profile.id : undefined,
+      });
+      navigate(conv?.id ? `/messages/${conv.id}` : '/messages');
+    } catch (err) {
+      setChatError(extractApiError(err, 'Could not start chat right now. Please try again.'));
+    } finally {
+      setStartingChat(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
+      <AlertBanner type="error" message={chatError} />
+
       {/* Top Glass Hero Card */}
       <div className="glass-card p-6 sm:p-8">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
@@ -129,10 +163,26 @@ function PublicProfileContent({ userId }) {
             </div>
           </div>
 
-          <Link to="/messages" className="glass-btn-primary shrink-0">
-            <MessageSquare className="h-4 w-4" />
-            Contact {isSeller ? 'Seller' : 'User'}
-          </Link>
+          {isOwnProfile ? (
+            <Link to="/profile" className="glass-btn-primary shrink-0">
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              Edit My Profile
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={handleContact}
+              disabled={startingChat}
+              className="glass-btn-primary shrink-0"
+            >
+              {startingChat ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              )}
+              {startingChat ? 'Opening Chat...' : `Contact ${isSeller ? 'Seller' : 'User'}`}
+            </button>
+          )}
         </div>
       </div>
 
